@@ -63,10 +63,46 @@
   .mode.on-hira { background: var(--hira); color: white; }
   .mode.on-kata { background: #e0a84e; color: white; }
   .cat.on { background: #6aa7d8; color: white; }
+  .ways { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .way {
+    min-width: 120px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #e5f2fa;
+    color: #6d8799;
+    font-size: 18px;
+  }
+  .way.on { background: #6aa7d8; color: white; }
+  .ans.wrong.paperwrong { color: #d23b3b; border-color: #e7a0a0; background: #fff5f5; }
   .countrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 26px; }
   .countrow input {
     width: 72px; padding: 8px; border-radius: 12px; border: 2px solid var(--line);
     font: inherit; text-align: center; color: var(--ink); background: white;
+  }
+  .startrow { position: relative; display: flex; justify-content: center; align-items: center; margin-top: 22px; }
+  .startrow .start { margin: 0; }
+  .wayswitch {
+    position: absolute;
+    left: calc(50% + 100px);
+    display: flex; align-items: center; gap: 8px;
+    color: #355066; font-size: 15px; cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .wayswitch input {
+    appearance: none; -webkit-appearance: none;
+    width: 42px; height: 24px; margin: 0; border-radius: 999px;
+    background: #6eb7e6; position: relative; cursor: pointer; flex: none;
+  }
+  .wayswitch input::after {
+    content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; top: 3px; left: 3px; transition: left .15s ease;
+    box-shadow: 0 1px 2px rgba(53, 80, 102, .25);
+  }
+  .wayswitch input:checked::after { left: 21px; }
+  .wayswitch .wayname { color: #9aa3ad; transition: color .15s ease, text-shadow .15s ease; }
+  .wayswitch:not(:has(#waySwitch:checked)) #wayInputLab,
+  .wayswitch:has(#waySwitch:checked) #wayPaperLab {
+    color: #1a73e8;
+    text-shadow: 0 0 4px rgba(26, 115, 232, .42), 0 0 8px rgba(90, 176, 255, .22);
   }
   .start, .primary {
     display: block; margin: 22px auto 0; min-width: 160px; padding: 12px 22px;
@@ -125,9 +161,18 @@
     white-space: nowrap;
     overflow: hidden;
   }
-  .ans.blank { color: #c5d5de; border-style: dashed; font-size: 16px; }
+  .ans.blank { color: #355066; border-style: dashed; }
+  input.ans {
+    font: inherit;
+    font-size: min(32px, calc(var(--box) * 0.308));
+    color: #355066;
+    text-align: center;
+    outline: none;
+    padding: 0 4px;
+  }
+  input.ans:focus { border-color: #6eb7e6; border-style: solid; }
   .ans.tap { cursor: pointer; }
-  .ans.wrong { color: #d23b3b; border-color: #e7a0a0; background: #fff5f5; }
+  .ans.wrong { color: #fff; border-color: #c98484; background: #c98484; }
   .ansbox { position: relative; }
   .pace {
     position: absolute;
@@ -196,6 +241,8 @@
       font-size: 11px;
     }
     .row.review { padding-right: 0; }
+    .startrow { flex-direction: column; gap: 12px; }
+    .wayswitch { position: static; }
     .slot { width: var(--box); }
   }
 </style>
@@ -204,10 +251,10 @@
 <main>
   <section id="home" class="panel">
     <h1>五十音分类默写</h1>
-    <p class="lead">先选提示。只选一种，这一轮提示就都是那一种；选两种或三种，就是混合提示。提示给出一种写法，你在纸上默写另外两种。再选出题范围，可以只选一类，也可以混合几类。</p>
+    <p class="lead">先选提示。只选一种，这一轮提示就都是那一种；选两种或三种，就是混合提示。提示给出一种写法，另外两种可以在空白框里输入，也可以在纸上默写。再选出题范围，可以只选一类，也可以混合几类。</p>
     <p class="group-label">提示</p>
     <div class="modes">
-      <button class="mode" data-mode="en" type="button">英语</button>
+      <button class="mode" data-mode="en" type="button">罗马音</button>
       <button class="mode" data-mode="hira" type="button">平假名</button>
       <button class="mode" data-mode="kata" type="button">片假名</button>
     </div>
@@ -223,7 +270,10 @@
       <label for="count">一次出几题</label>
       <input id="count" type="number" min="1" max="137" value="10">
     </div>
-    <button class="start" id="start" type="button">开始</button>
+    <div class="startrow">
+      <button class="start" id="start" type="button">开始</button>
+      <label class="wayswitch"><span class="wayname" id="wayInputLab">网页输入</span><input id="waySwitch" type="checkbox" role="switch" aria-label="默写方式"><span class="wayname" id="wayPaperLab">纸上默写</span></label>
+    </div>
     <button class="ghost" id="openStats" type="button">查看错误排序</button>
     <p class="hint" id="homeHint"></p>
   </section>
@@ -233,7 +283,7 @@
       <h1>默写</h1>
       <button class="topback" id="quizBack" type="button">返回</button>
     </div>
-    <p class="lead" id="quizLead">蓝色底的是提示。请在纸上写出另外两种写法，写完后点「完成确定」。</p>
+    <p class="lead" id="quizLead">蓝色底的是提示。请在空白框里写出另外两种写法，写完后点「完成确定」。</p>
     <div id="quizRows"></div>
     <div class="actions">
       <label class="skiproma hidden" id="skipRomaWrap">罗马音不计入统计<input id="skipRoma" type="checkbox" role="switch"></label>
@@ -245,7 +295,7 @@
 
   <section id="stats" class="panel hidden">
     <h1>错误排序</h1>
-    <p class="lead">按错误次数从多到少排列。次数分开记录错的是英文、平假名还是片假名。</p>
+    <p class="lead">按错误次数从多到少排列。次数分开记录错的是罗马音、平假名还是片假名。</p>
     <div id="statsBody"></div>
     <div class="actions">
       <button class="primary" id="statsBack" type="button">返回开始</button>
@@ -318,12 +368,13 @@ const BY_ID = {};
 KANA.forEach(item => { BY_ID[item.id] = item; });
 
 const FORMS = ["en", "hira", "kata"];
-const LABEL = { en: "英文", hira: "平假名", kata: "片假名" };
+const LABEL = { en: "罗马音", hira: "平假名", kata: "片假名" };
 
 const selected = new Set();
 const selectedCats = new Set();
 let round = [];
 let revealed = false;
+let writeMode = "input";
 
 const STORE_KEY = "gojuon-category-local-scores";
 let store = { version: 1, legacy: {}, rounds: [] };
@@ -453,6 +504,11 @@ document.getElementById("count").addEventListener("input", () => {
   if (Number.isFinite(n) && n > max) input.value = max;
 });
 
+document.getElementById("waySwitch").addEventListener("change", () => {
+  writeMode = document.getElementById("waySwitch").checked ? "paper" : "input";
+  document.getElementById("homeHint").textContent = "";
+});
+
 document.querySelectorAll(".mode").forEach(btn => {
   btn.addEventListener("click", () => {
     const m = btn.dataset.mode;
@@ -501,6 +557,22 @@ function pickItems(n, stats, poolSource) {
 
 function promptForms() { return FORMS.filter(f => selected.has(f)); }
 
+
+function normalizeAnswer(form, value) {
+  const s = String(value || "").trim();
+  return form === "en" ? s.toLowerCase() : s;
+}
+
+function gradeRound() {
+  round.forEach(q => {
+    q.answers.forEach(a => {
+      const typed = normalizeAnswer(a.form, a.typed);
+      const expect = normalizeAnswer(a.form, q.item[a.form]);
+      a.mark = typed && typed === expect ? null : "bad";
+    });
+  });
+}
+
 function renderQuiz() {
   const box = document.getElementById("quizRows");
   box.innerHTML = "";
@@ -533,17 +605,34 @@ function renderQuiz() {
       const ans = q.answers.find(a => a.form === form);
       const wrap = document.createElement("div");
       wrap.className = "ansbox";
-      const cell = document.createElement("div");
-      cell.className = "ans" + (revealed ? " tap" : " blank") + (ans.mark === "bad" ? " wrong" : "");
-      cell.textContent = revealed ? q.item[ans.form] : "";
-      cell.dataset.form = ans.form;
-      if (revealed) {
+      let cell;
+      if (!revealed && writeMode === "input") {
+        cell = document.createElement("input");
+        cell.type = "text";
+        cell.className = "ans blank";
+        cell.value = ans.typed || "";
+        cell.autocomplete = "off";
+        cell.spellcheck = false;
+        cell.setAttribute("aria-label", "填写答案");
+        cell.addEventListener("input", () => { ans.typed = cell.value; });
+      } else if (!revealed) {
+        cell = document.createElement("div");
+        cell.className = "ans blank";
+        cell.textContent = "";
+      } else {
+        cell = document.createElement("div");
+        const bad = ans.mark === "bad";
+        const paper = writeMode === "paper";
+        cell.className = "ans tap" + (bad ? (paper ? " wrong paperwrong" : " wrong") : "");
+        if (paper) cell.textContent = q.item[ans.form];
+        else cell.textContent = (bad || !(ans.typed || "").trim()) ? q.item[ans.form] : ans.typed;
         cell.title = "点一下标成错误，再点一下改回正确";
         cell.addEventListener("click", () => {
           ans.mark = ans.mark === "bad" ? null : "bad";
           renderQuiz();
         });
       }
+      cell.dataset.form = ans.form;
       wrap.appendChild(cell);
       if (revealed) {
         const pace = document.createElement("div");
@@ -569,9 +658,15 @@ function renderQuiz() {
   });
   document.getElementById("finish").textContent = revealed ? "保存本轮" : "完成确定";
   document.getElementById("skipRomaWrap").classList.toggle("hidden", !revealed);
-  document.getElementById("quizLead").textContent = revealed
-    ? "对照正确答案自己检查。点一下答案，字母变红就是错了；不变色就是对的。再点一下可以取消。每个答案右边的「慢」是思考5秒以上，按错误率50%计算；「很慢」是思考10秒以上，按错误率75%计算。如果已经标成错误，仍按全错计算。"
-    : "蓝色底的是提示。请在纸上写出另外两种写法，写完后点「完成确定」。";
+  if (writeMode === "paper") {
+    document.getElementById("quizLead").textContent = revealed
+      ? "对照正确答案自己检查。点一下答案，字母变红就是错了；不变色就是对的。再点一下可以取消。每个答案右边的「慢」是思考5秒以上，按错误率50%计算；「很慢」是思考10秒以上，按错误率75%计算。如果已经标成错误，仍按全错计算。"
+      : "蓝色底的是提示。请在纸上写出另外两种写法，写完后点「完成确定」。";
+  } else {
+    document.getElementById("quizLead").textContent = revealed
+      ? "填对的保持原样。填错或没填的，已经换成正确文字，并显示为红底白字。点一下可以改判，再点一下可以取消。每个答案右边的「慢」是思考5秒以上，按错误率50%计算；「很慢」是思考10秒以上，按错误率75%计算。如果已经标成错误，仍按全错计算。"
+      : "蓝色底的是提示。请在空白框里写出另外两种写法，写完后点「完成确定」。";
+  }
 }
 
 document.getElementById("start").addEventListener("click", async () => {
@@ -602,7 +697,7 @@ document.getElementById("start").addEventListener("click", async () => {
   const items = pickItems(n, loadStats(), pool);
   round = items.map(item => {
     const prompt = forms[Math.floor(Math.random() * forms.length)];
-    const answers = FORMS.filter(f => f !== prompt).map(form => ({ form, mark: null }));
+    const answers = FORMS.filter(f => f !== prompt).map(form => ({ form, mark: null, typed: "" }));
     return { item, prompt, answers };
   });
   revealed = false;
@@ -615,6 +710,8 @@ document.getElementById("start").addEventListener("click", async () => {
 document.getElementById("finish").addEventListener("click", async () => {
   if (!revealed) {
     rememberStep();
+    if (writeMode === "input") gradeRound();
+    else round.forEach(q => q.answers.forEach(a => { a.mark = null; }));
     revealed = true;
     renderQuiz();
     return;
@@ -667,7 +764,7 @@ function renderStats() {
     body.innerHTML = "<p class='note'>还没有保存过做题结果。</p>";
     return;
   }
-  let html = "<table><thead><tr><th>类别</th><th>字母</th><th>英文错次</th><th>平假名错次</th><th>片假名错次</th><th>总错次</th><th>错误率</th></tr></thead><tbody>";
+  let html = "<table><thead><tr><th>类别</th><th>字母</th><th>罗马音错次</th><th>平假名错次</th><th>片假名错次</th><th>总错次</th><th>错误率</th></tr></thead><tbody>";
   rows.forEach(r => {
     const name = r.item.en + "　" + r.item.hira + "　" + r.item.kata;
     const rate = Math.round(r.rate * 100) + "%";
