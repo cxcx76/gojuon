@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五十音分类默写</title>
+<style>
+  :root {
+    --bg: #f4fbff;
+    --ink: #355066;
+    --muted: #6d8799;
+    --line: #d5ebf7;
+    --card: #ffffff;
+    --prompt: #dff3ff;
+    --start: #6eb7e6;
+    --en: #7eb6e8;
+    --hira: #8fd0c8;
+    --kata: #f2c27a;
+    --ok: #d8f3ea;
+    --okink: #2c8a6a;
+    --bad: #ffe0d6;
+    --badink: #c45b45;
+    --idle: #e7eef2;
+    --idleink: #8aa0ad;
+    --box: min(104px, calc((100vw - 122px) / 5));
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 36px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 700; }
+  .lead { margin: 0 0 22px; color: var(--muted); }
+  .panel {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 22px;
+    padding: 28px 24px;
+  }
+  .group-label {
+    text-align: center;
+    color: var(--muted);
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+  .modes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .cats { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+  button { font: inherit; cursor: pointer; border: 0; }
+  .mode, .cat {
+    min-width: 120px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #e5f2fa;
+    color: #6d8799;
+    font-size: 18px;
+  }
+  .cat { min-width: 108px; }
+  .mode.on-en { background: var(--en); color: white; }
+  .mode.on-hira { background: var(--hira); color: white; }
+  .mode.on-kata { background: #e0a84e; color: white; }
+  .cat.on { background: #6aa7d8; color: white; }
+  .ways { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .way {
+    min-width: 120px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #e5f2fa;
+    color: #6d8799;
+    font-size: 18px;
+  }
+  .way.on { background: #6aa7d8; color: white; }
+  .ans.wrong.paperwrong { color: #d23b3b; border-color: #e7a0a0; background: #fff5f5; }
+  .countrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 26px; }
+  .countrow input {
+    width: 72px; padding: 8px; border-radius: 12px; border: 2px solid var(--line);
+    font: inherit; text-align: center; color: var(--ink); background: white;
+  }
+  .startrow { position: relative; display: flex; justify-content: center; align-items: center; margin-top: 22px; }
+  .startrow .start { margin: 0; }
+  .wayswitch {
+    position: absolute;
+    left: calc(50% + 100px);
+    display: flex; align-items: center; gap: 8px;
+    color: #355066; font-size: 15px; cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .wayswitch input {
+    appearance: none; -webkit-appearance: none;
+    width: 42px; height: 24px; margin: 0; border-radius: 999px;
+    background: #6eb7e6; position: relative; cursor: pointer; flex: none;
+  }
+  .wayswitch input::after {
+    content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; top: 3px; left: 3px; transition: left .15s ease;
+    box-shadow: 0 1px 2px rgba(53, 80, 102, .25);
+  }
+  .wayswitch input:checked::after { left: 21px; }
+  .wayswitch .wayname { color: #9aa3ad; transition: color .15s ease, text-shadow .15s ease; }
+  .wayswitch:not(:has(#waySwitch:checked)) #wayInputLab,
+  .wayswitch:has(#waySwitch:checked) #wayPaperLab {
+    color: #1a73e8;
+    text-shadow: 0 0 4px rgba(26, 115, 232, .42), 0 0 8px rgba(90, 176, 255, .22);
+  }
+  .start, .primary {
+    display: block; margin: 22px auto 0; min-width: 160px; padding: 12px 22px;
+    border-radius: 999px; background: var(--start); color: white; font-size: 18px;
+  }
+  .ghost {
+    display: block; margin: 12px auto 0; padding: 8px 16px; border-radius: 999px;
+    background: transparent; color: var(--muted); text-decoration: underline;
+  }
+  .hint { text-align: center; color: var(--muted); margin-top: 14px; min-height: 1.4em; }
+  #quiz.panel {
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 18px 22px 16px;
+  }
+  #quiz .lead { margin-bottom: 10px; max-width: 28em; }
+  .quizhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .quizhead h1 { margin: 0 0 8px; }
+  .topback {
+    margin: 0 0 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: #e5f2fa;
+    color: #355066;
+    font-size: 16px;
+    flex: none;
+  }
+  #quizRows { display: flex; flex-direction: column; align-items: center; }
+  .row {
+    display: grid;
+    grid-template-columns: var(--box) var(--box) var(--box);
+    gap: var(--box);
+    justify-content: center;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #e7f3fa;
+  }
+  .row:last-child { border-bottom: 0; }
+  .cell {
+    width: var(--box); height: min(58px, calc(var(--box) * 0.558)); border-radius: min(14px, calc(var(--box) * 0.135));
+    display: flex; align-items: center; justify-content: center;
+    font-size: min(32px, calc(var(--box) * 0.308)); margin: 0 auto;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .prompt { background: var(--prompt); }
+  .ansbox { text-align: center; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .formtag { color: #6d8799; font-size: 13px; line-height: 1.2; text-align: center; }
+  .ans {
+    width: var(--box); height: min(58px, calc(var(--box) * 0.558)); border-radius: min(14px, calc(var(--box) * 0.135)); margin: 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: min(32px, calc(var(--box) * 0.308)); background: white; border: 2px solid var(--line);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .ans.blank { color: #355066; border-style: dashed; }
+  input.ans {
+    font: inherit;
+    font-size: min(32px, calc(var(--box) * 0.308));
+    color: #355066;
+    text-align: center;
+    outline: none;
+    padding: 0 4px;
+  }
+  input.ans:focus { border-color: #6eb7e6; border-style: solid; }
+  .ans.tap { cursor: pointer; }
+  .ans.wrong { color: #fff; border-color: #c98484; background: #c98484; }
+  .ansbox { position: relative; }
+  .pace {
+    position: absolute;
+    left: calc(100% + 4px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    z-index: 1;
+  }
+  .pace button {
+    width: min(36px, calc(var(--box) * 0.346));
+    padding: 2px 0;
+    border-radius: 8px;
+    background: #e7eef2;
+    color: #6d8799;
+    font-size: min(11px, calc(var(--box) * 0.12));
+    line-height: 1.2;
+  }
+  .pace button.on-slow { background: #f2c27a; color: white; }
+  .pace button.on-very { background: #e08a4e; color: white; }
+  .row.review { padding-right: min(42px, calc(var(--box) * 0.404)); }
+  .actions { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .skiproma { display: flex; align-items: center; gap: 8px; color: #355066; font-size: 15px; cursor: pointer; user-select: none; }
+  .skiproma input {
+    appearance: none; -webkit-appearance: none;
+    width: 42px; height: 24px; margin: 0; border-radius: 999px;
+    background: #d5e6f0; position: relative; cursor: pointer; flex: none;
+  }
+  .skiproma input::after {
+    content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; top: 3px; left: 3px; transition: left .15s ease;
+    box-shadow: 0 1px 2px rgba(53, 80, 102, .25);
+  }
+  .skiproma input:checked { background: #6eb7e6; }
+  .skiproma input:checked::after { left: 21px; }
+  .actions .primary, .actions .ghost { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #e7f3fa; text-align: center; }
+  th { color: var(--muted); font-weight: 600; }
+  .hidden { display: none; }
+
+  .note { color: var(--muted); font-size: 14px; text-align: center; }
+  #stats .panel, #stats { max-width: 100%; }
+  #statsBody { overflow-x: auto; }
+  @media (max-width: 680px) {
+    :root { --box: min(104px, calc((100vw - 78px) / 5)); }
+    main { padding: 12px 8px 24px; }
+    #quiz.panel { padding: 14px 10px 12px; }
+    .panel { padding: 18px 12px; }
+    h1 { font-size: 24px; }
+  }
+  @media (max-width: 420px) {
+    .pace {
+      position: static;
+      transform: none;
+      flex-direction: row;
+      justify-content: center;
+      margin-top: 3px;
+    }
+    .pace button {
+      width: auto;
+      min-width: 28px;
+      padding: 2px 4px;
+      font-size: 11px;
+    }
+    .row.review { padding-right: 0; }
+    .startrow { flex-direction: column; gap: 12px; }
+    .wayswitch { position: static; }
+    .slot { width: var(--box); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section id="home" class="panel">
+    <h1>五十音分类默写</h1>
+    <p class="lead">先选提示。只选一种，这一轮提示就都是那一种；选两种或三种，就是混合提示。提示给出一种写法，另外两种可以在空白框里输入，也可以在纸上默写。再选出题范围，可以只选一类，也可以混合几类。</p>
+    <p class="group-label">提示</p>
+    <div class="modes">
+      <button class="mode" data-mode="en" type="button">罗马音</button>
+      <button class="mode" data-mode="hira" type="button">平假名</button>
+      <button class="mode" data-mode="kata" type="button">片假名</button>
+    </div>
+    <p class="group-label" style="margin-top:22px">出题范围</p>
+    <div class="cats">
+      <button class="cat" data-cat="seion" type="button">清音</button>
+      <button class="cat" data-cat="dakuon" type="button">浊音</button>
+      <button class="cat" data-cat="handakuon" type="button">半浊音</button>
+      <button class="cat" data-cat="youon" type="button">拗音</button>
+      <button class="cat" data-cat="gairaigo" type="button">外来语特殊音</button>
+    </div>
+    <div class="countrow">
+      <label for="count">一次出几题</label>
+      <input id="count" type="number" min="1" max="137" value="10">
+    </div>
+    <div class="startrow">
+      <button class="start" id="start" type="button">开始</button>
+      <label class="wayswitch"><span class="wayname" id="wayInputLab">网页输入</span><input id="waySwitch" type="checkbox" role="switch" aria-label="默写方式"><span class="wayname" id="wayPaperLab">纸上默写</span></label>
+    </div>
+    <button class="ghost" id="openStats" type="button">查看错误排序</button>
+    <p class="hint" id="homeHint"></p>
+  </section>
+
+  <section id="quiz" class="panel hidden">
+    <div class="quizhead">
+      <h1>默写</h1>
+      <button class="topback" id="quizBack" type="button">返回</button>
+    </div>
+    <p class="lead" id="quizLead">蓝色底的是提示。请在空白框里写出另外两种写法，写完后点「完成确定」。</p>
+    <div id="quizRows"></div>
+    <div class="actions">
+      <label class="skiproma hidden" id="skipRomaWrap">罗马音不计入统计<input id="skipRoma" type="checkbox" role="switch"></label>
+      <button class="primary" id="finish" type="button">完成确定</button>
+      <button class="ghost" id="backHome" type="button">返回开始</button>
+    </div>
+    <p class="hint" id="quizHint"></p>
+  </section>
+
+  <section id="stats" class="panel hidden">
+    <h1>错误排序</h1>
+    <p class="lead">按错误次数从多到少排列。次数分开记录错的是罗马音、平假名还是片假名。</p>
+    <div id="statsBody"></div>
+    <div class="actions">
+      <button class="primary" id="statsBack" type="button">返回开始</button>
+    </div>
+  </section>
+</main>
+<script>
+const CATEGORIES = [
+  { id: "seion", label: "清音", rows: [
+    ["a","あ","ア"],["i","い","イ"],["u","う","ウ"],["e","え","エ"],["o","お","オ"],
+    ["ka","か","カ"],["ki","き","キ"],["ku","く","ク"],["ke","け","ケ"],["ko","こ","コ"],
+    ["sa","さ","サ"],["shi","し","シ"],["su","す","ス"],["se","せ","セ"],["so","そ","ソ"],
+    ["ta","た","タ"],["chi","ち","チ"],["tsu","つ","ツ"],["te","て","テ"],["to","と","ト"],
+    ["na","な","ナ"],["ni","に","ニ"],["nu","ぬ","ヌ"],["ne","ね","ネ"],["no","の","ノ"],
+    ["ha","は","ハ"],["hi","ひ","ヒ"],["fu","ふ","フ"],["he","へ","ヘ"],["ho","ほ","ホ"],
+    ["ma","ま","マ"],["mi","み","ミ"],["mu","む","ム"],["me","め","メ"],["mo","も","モ"],
+    ["ya","や","ヤ"],["yu","ゆ","ユ"],["yo","よ","ヨ"],
+    ["ra","ら","ラ"],["ri","り","リ"],["ru","る","ル"],["re","れ","レ"],["ro","ろ","ロ"],
+    ["wa","わ","ワ"],["o","を","ヲ"],["n","ん","ン"]
+  ]},
+  { id: "dakuon", label: "浊音", rows: [
+    ["ga","が","ガ"],["gi","ぎ","ギ"],["gu","ぐ","グ"],["ge","げ","ゲ"],["go","ご","ゴ"],
+    ["za","ざ","ザ"],["ji","じ","ジ"],["zu","ず","ズ"],["ze","ぜ","ゼ"],["zo","ぞ","ゾ"],
+    ["da","だ","ダ"],["ji","ぢ","ヂ"],["zu","づ","ヅ"],["de","で","デ"],["do","ど","ド"],
+    ["ba","ば","バ"],["bi","び","ビ"],["bu","ぶ","ブ"],["be","べ","ベ"],["bo","ぼ","ボ"]
+  ]},
+  { id: "handakuon", label: "半浊音", rows: [
+    ["pa","ぱ","パ"],["pi","ぴ","ピ"],["pu","ぷ","プ"],["pe","ぺ","ペ"],["po","ぽ","ポ"]
+  ]},
+  { id: "youon", label: "拗音", rows: [
+    ["kya","きゃ","キャ"],["kyu","きゅ","キュ"],["kyo","きょ","キョ"],
+    ["sha","しゃ","シャ"],["shu","しゅ","シュ"],["sho","しょ","ショ"],
+    ["cha","ちゃ","チャ"],["chu","ちゅ","チュ"],["cho","ちょ","チョ"],
+    ["nya","にゃ","ニャ"],["nyu","にゅ","ニュ"],["nyo","にょ","ニョ"],
+    ["hya","ひゃ","ヒャ"],["hyu","ひゅ","ヒュ"],["hyo","ひょ","ヒョ"],
+    ["mya","みゃ","ミャ"],["myu","みゅ","ミュ"],["myo","みょ","ミョ"],
+    ["rya","りゃ","リャ"],["ryu","りゅ","リュ"],["ryo","りょ","リョ"],
+    ["gya","ぎゃ","ギャ"],["gyu","ぎゅ","ギュ"],["gyo","ぎょ","ギョ"],
+    ["ja","じゃ","ジャ"],["ju","じゅ","ジュ"],["jo","じょ","ジョ"],
+    ["bya","びゃ","ビャ"],["byu","びゅ","ビュ"],["byo","びょ","ビョ"],
+    ["pya","ぴゃ","ピャ"],["pyu","ぴゅ","ピュ"],["pyo","ぴょ","ピョ"]
+  ]},
+  { id: "gairaigo", label: "外来语特殊音", rows: [
+    ["wi","うぃ","ウィ"],["we","うぇ","ウェ"],["wo","うぉ","ウォ"],
+    ["ti","てぃ","ティ"],["di","でぃ","ディ"],["tu","とぅ","トゥ"],["du","どぅ","ドゥ"],
+    ["fa","ふぁ","ファ"],["fi","ふぃ","フィ"],["fe","ふぇ","フェ"],["fo","ふぉ","フォ"],
+    ["she","しぇ","シェ"],["che","ちぇ","チェ"],["tsa","つぁ","ツァ"],["tse","つぇ","ツェ"],["tso","つぉ","ツォ"],
+    ["je","じぇ","ジェ"],["dyu","でゅ","デュ"],
+    ["ye","いぇ","イェ"],
+    ["kwa","くぁ","クァ"],["kwi","くぃ","クィ"],["kwe","くぇ","クェ"],["kwo","くぉ","クォ"],
+    ["tsi","つぃ","ツィ"],["tyu","てゅ","テュ"],["fyu","ふゅ","フュ"],["gwa","ぐぁ","グァ"],
+    ["va","ゔぁ","ヴァ"],["vi","ゔぃ","ヴィ"],["vu","ゔ","ヴ"],["ve","ゔぇ","ヴェ"],["vo","ゔぉ","ヴォ"],["vyu","ゔゅ","ヴュ"]
+  ]}
+];
+
+const KANA = [];
+CATEGORIES.forEach(cat => {
+  cat.rows.forEach(r => {
+    KANA.push({
+      id: cat.id + "-" + r[1],
+      cat: cat.id,
+      catLabel: cat.label,
+      en: r[0],
+      hira: r[1],
+      kata: r[2]
+    });
+  });
+});
+const BY_ID = {};
+KANA.forEach(item => { BY_ID[item.id] = item; });
+
+const FORMS = ["en", "hira", "kata"];
+const LABEL = { en: "罗马音", hira: "平假名", kata: "片假名" };
+
+const selected = new Set();
+const selectedCats = new Set();
+let round = [];
+let revealed = false;
+let writeMode = "input";
+
+const STORE_KEY = "gojuon-category-local-scores";
+let store = { version: 1, legacy: {}, rounds: [] };
+let storeReady = Promise.resolve();
+
+function emptyStore() { return { version: 1, legacy: {}, rounds: [] }; }
+
+function wrongWeight(f) {
+  if (f.wrong) return 1;
+  if (f.pace === "slow") return 0.5;
+  if (f.pace === "veryslow") return 0.75;
+  return 0;
+}
+
+function statsFromStore(data) {
+  const stats = JSON.parse(JSON.stringify(data.legacy || {}));
+  (data.rounds || []).forEach(item => {
+    (item.answers || []).forEach(a => {
+      const rec = stats[a.id] || { en: { tries: 0, wrong: 0 }, hira: { tries: 0, wrong: 0 }, kata: { tries: 0, wrong: 0 } };
+      const skipRomaji = item.skipRomaji === true;
+      (a.forms || []).forEach(f => {
+        if (skipRomaji && f.form === "en") return;
+        if (!rec[f.form]) rec[f.form] = { tries: 0, wrong: 0 };
+        rec[f.form].tries += 1;
+        rec[f.form].wrong += wrongWeight(f);
+      });
+      stats[a.id] = rec;
+    });
+  });
+  return stats;
+}
+
+function loadStats() { return statsFromStore(store); }
+
+function persistStore() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(store));
+}
+
+function loadStore() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch (e) { data = null; }
+  if (!data || typeof data !== "object") data = emptyStore();
+  store = {
+    version: 1,
+    legacy: data.legacy && typeof data.legacy === "object" ? data.legacy : {},
+    rounds: Array.isArray(data.rounds) ? data.rounds : []
+  };
+}
+
+let currentScreen = "home";
+const screenHistory = [];
+let historyReady = false;
+
+function paint(id) {
+  for (const s of ["home", "quiz", "stats"]) document.getElementById(s).classList.toggle("hidden", s !== id);
+}
+
+function snapshot() {
+  return {
+    screen: currentScreen,
+    revealed: currentScreen === "quiz" ? !!revealed : false
+  };
+}
+
+function applySnapshot(snap) {
+  const screen = snap.screen || "home";
+  currentScreen = screen;
+  paint(screen);
+  if (screen === "quiz") {
+    revealed = !!snap.revealed;
+    renderQuiz();
+  }
+}
+
+function show(id) {
+  const next = {
+    screen: id,
+    revealed: id === "quiz" ? !!revealed : false
+  };
+  const prev = snapshot();
+  if (prev.screen === next.screen && prev.revealed === next.revealed) {
+    applySnapshot(next);
+    return;
+  }
+  if (historyReady) screenHistory.push(prev);
+  applySnapshot(next);
+  history.pushState({ kanaApp: true }, "");
+}
+
+function rememberStep() {
+  screenHistory.push(snapshot());
+  history.pushState({ kanaApp: true }, "");
+}
+
+window.addEventListener("popstate", () => {
+  if (screenHistory.length) {
+    applySnapshot(screenHistory.pop());
+  } else {
+    applySnapshot(snapshot());
+  }
+  history.pushState({ kanaApp: true }, "");
+});
+
+history.pushState({ kanaApp: true }, "");
+historyReady = true;
+
+loadStore();
+show("home");
+
+function poolItems() {
+  return KANA.filter(item => selectedCats.has(item.cat));
+}
+
+function refreshCountMax() {
+  const pool = poolItems();
+  const input = document.getElementById("count");
+  const max = Math.min(137, pool.length || 1);
+  input.max = String(max);
+  const n = parseInt(input.value, 10);
+  if (Number.isFinite(n) && n > max) input.value = max;
+}
+
+document.getElementById("count").addEventListener("input", () => {
+  const input = document.getElementById("count");
+  const max = Math.min(137, parseInt(input.max, 10) || 137);
+  const n = parseInt(input.value, 10);
+  if (Number.isFinite(n) && n > max) input.value = max;
+});
+
+document.getElementById("waySwitch").addEventListener("change", () => {
+  writeMode = document.getElementById("waySwitch").checked ? "paper" : "input";
+  document.getElementById("homeHint").textContent = "";
+});
+
+document.querySelectorAll(".mode").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const m = btn.dataset.mode;
+    if (selected.has(m)) selected.delete(m); else selected.add(m);
+    btn.classList.remove("on-en", "on-hira", "on-kata");
+    if (selected.has(m)) btn.classList.add("on-" + m);
+    document.getElementById("homeHint").textContent = "";
+  });
+});
+
+document.querySelectorAll(".cat").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const c = btn.dataset.cat;
+    if (selectedCats.has(c)) selectedCats.delete(c); else selectedCats.add(c);
+    btn.classList.toggle("on", selectedCats.has(c));
+    refreshCountMax();
+    document.getElementById("homeHint").textContent = "";
+  });
+});
+
+function weightOf(item, stats) {
+  const rec = stats[item.id];
+  if (!rec) return 1;
+  const wrong = (rec.en?.wrong || 0) + (rec.hira?.wrong || 0) + (rec.kata?.wrong || 0);
+  return 1 + wrong * 4;
+}
+
+function pickItems(n, stats, poolSource) {
+  const pool = poolSource.slice();
+  const out = [];
+  const take = Math.min(n, pool.length);
+  while (out.length < take) {
+    const weights = pool.map(it => weightOf(it, stats));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * sum;
+    let idx = 0;
+    for (; idx < pool.length; idx++) {
+      r -= weights[idx];
+      if (r <= 0) break;
+    }
+    if (idx >= pool.length) idx = pool.length - 1;
+    out.push(pool.splice(idx, 1)[0]);
+  }
+  return out;
+}
+
+function promptForms() { return FORMS.filter(f => selected.has(f)); }
+
+
+function normalizeAnswer(form, value) {
+  const s = String(value || "").trim();
+  return form === "en" ? s.toLowerCase() : s;
+}
+
+function gradeRound() {
+  round.forEach(q => {
+    q.answers.forEach(a => {
+      const typed = normalizeAnswer(a.form, a.typed);
+      const expect = normalizeAnswer(a.form, q.item[a.form]);
+      a.mark = typed && typed === expect ? null : "bad";
+    });
+  });
+}
+
+function renderQuiz() {
+  const box = document.getElementById("quizRows");
+  box.innerHTML = "";
+  const FORM_NAME = { en: "罗马音", hira: "平假名", kata: "片假名" };
+  const DISPLAY = ["hira", "kata", "en"];
+  if (round.length) {
+    const head = document.createElement("div");
+    head.className = "row formhead";
+    DISPLAY.forEach(form => {
+      const tag = document.createElement("div");
+      tag.className = "formtag";
+      tag.textContent = FORM_NAME[form];
+      head.appendChild(tag);
+    });
+    box.appendChild(head);
+  }
+  round.forEach((q) => {
+    const row = document.createElement("div");
+    row.className = revealed ? "row review" : "row";
+    row.dataset.cat = q.item.cat;
+    row.dataset.id = q.item.id;
+    DISPLAY.forEach((form) => {
+      if (form === q.prompt) {
+        const prompt = document.createElement("div");
+        prompt.className = "cell prompt";
+        prompt.textContent = q.item[q.prompt];
+        row.appendChild(prompt);
+        return;
+      }
+      const ans = q.answers.find(a => a.form === form);
+      const wrap = document.createElement("div");
+      wrap.className = "ansbox";
+      let cell;
+      if (!revealed && writeMode === "input") {
+        cell = document.createElement("input");
+        cell.type = "text";
+        cell.className = "ans blank";
+        cell.value = ans.typed || "";
+        cell.autocomplete = "off";
+        cell.spellcheck = false;
+        cell.setAttribute("aria-label", "填写答案");
+        cell.addEventListener("input", () => { ans.typed = cell.value; });
+      } else if (!revealed) {
+        cell = document.createElement("div");
+        cell.className = "ans blank";
+        cell.textContent = "";
+      } else {
+        cell = document.createElement("div");
+        const bad = ans.mark === "bad";
+        const paper = writeMode === "paper";
+        cell.className = "ans tap" + (bad ? (paper ? " wrong paperwrong" : " wrong") : "");
+        if (paper) cell.textContent = q.item[ans.form];
+        else cell.textContent = (bad || !(ans.typed || "").trim()) ? q.item[ans.form] : ans.typed;
+        cell.title = "点一下标成错误，再点一下改回正确";
+        cell.addEventListener("click", () => {
+          ans.mark = ans.mark === "bad" ? null : "bad";
+          renderQuiz();
+        });
+      }
+      cell.dataset.form = ans.form;
+      wrap.appendChild(cell);
+      if (revealed) {
+        const pace = document.createElement("div");
+        pace.className = "pace";
+        [["slow", "慢"], ["veryslow", "很慢"]].forEach(([key, label]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = label;
+          if (ans.pace === key) btn.classList.add(key === "slow" ? "on-slow" : "on-very");
+          btn.title = key === "slow" ? "思考5秒以上，按错误率50%计算" : "思考10秒以上，按错误率75%计算";
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            ans.pace = ans.pace === key ? null : key;
+            renderQuiz();
+          });
+          pace.appendChild(btn);
+        });
+        wrap.appendChild(pace);
+      }
+      row.appendChild(wrap);
+    });
+    box.appendChild(row);
+  });
+  document.getElementById("finish").textContent = revealed ? "保存本轮" : "完成确定";
+  document.getElementById("skipRomaWrap").classList.toggle("hidden", !revealed);
+  if (writeMode === "paper") {
+    document.getElementById("quizLead").textContent = revealed
+      ? "对照正确答案自己检查。点一下答案，字母变红就是错了；不变色就是对的。再点一下可以取消。每个答案右边的「慢」是思考5秒以上，按错误率50%计算；「很慢」是思考10秒以上，按错误率75%计算。如果已经标成错误，仍按全错计算。"
+      : "蓝色底的是提示。请在纸上写出另外两种写法，写完后点「完成确定」。";
+  } else {
+    document.getElementById("quizLead").textContent = revealed
+      ? "填对的保持原样。填错或没填的，已经换成正确文字，并显示为红底白字。点一下可以改判，再点一下可以取消。每个答案右边的「慢」是思考5秒以上，按错误率50%计算；「很慢」是思考10秒以上，按错误率75%计算。如果已经标成错误，仍按全错计算。"
+      : "蓝色底的是提示。请在空白框里写出另外两种写法，写完后点「完成确定」。";
+  }
+}
+
+document.getElementById("start").addEventListener("click", async () => {
+  try { await storeReady; }
+  catch (e) {
+    document.getElementById("homeHint").textContent = "成绩还没读到。请刷新页面后再开始。";
+    return;
+  }
+  const forms = promptForms();
+  const pool = poolItems();
+  if (!forms.length && !pool.length) {
+    document.getElementById("homeHint").textContent = "请先选择至少一种提示，并选择至少一个出题范围。";
+    return;
+  }
+  if (!forms.length) {
+    document.getElementById("homeHint").textContent = "请先选择至少一种提示。";
+    return;
+  }
+  if (!pool.length) {
+    document.getElementById("homeHint").textContent = "请先选择至少一个出题范围。";
+    return;
+  }
+  let n = parseInt(document.getElementById("count").value, 10);
+  if (!Number.isFinite(n) || n < 1) n = 10;
+  if (n > pool.length) n = pool.length;
+  if (n > 137) n = 137;
+  document.getElementById("count").value = n;
+  const items = pickItems(n, loadStats(), pool);
+  round = items.map(item => {
+    const prompt = forms[Math.floor(Math.random() * forms.length)];
+    const answers = FORMS.filter(f => f !== prompt).map(form => ({ form, mark: null, typed: "" }));
+    return { item, prompt, answers };
+  });
+  revealed = false;
+  document.getElementById("skipRoma").checked = false;
+  document.getElementById("quizHint").textContent = "";
+  renderQuiz();
+  show("quiz");
+});
+
+document.getElementById("finish").addEventListener("click", async () => {
+  if (!revealed) {
+    rememberStep();
+    if (writeMode === "input") gradeRound();
+    else round.forEach(q => q.answers.forEach(a => { a.mark = null; }));
+    revealed = true;
+    renderQuiz();
+    return;
+  }
+  const answers = round.map(q => ({
+    id: q.item.id,
+    cat: q.item.cat,
+    prompt: q.prompt,
+    forms: q.answers.map(a => ({ form: a.form, wrong: a.mark === "bad", pace: a.pace || null }))
+  }));
+  store.rounds.push({
+    savedAt: new Date().toISOString(),
+    skipRomaji: document.getElementById("skipRoma").checked,
+    answers
+  });
+  try {
+    persistStore();
+  } catch (e) {
+    store.rounds.pop();
+    document.getElementById("quizHint").textContent = "这一轮没有保存成功。浏览器可能不允许本页保存数据。";
+    return;
+  }
+  renderStats();
+  show("stats");
+});
+
+function fmtWrong(n) {
+  const v = Math.round((n || 0) * 100) / 100;
+  return String(v);
+}
+
+function renderStats() {
+  const stats = loadStats();
+  const rows = KANA.map(item => {
+    const rec = stats[item.id] || {};
+    const forms = {};
+    let wrong = 0, tries = 0;
+    FORMS.forEach(f => {
+      const cell = rec[f] || { tries: 0, wrong: 0 };
+      forms[f] = cell;
+      wrong += cell.wrong;
+      tries += cell.tries;
+    });
+    return { item, forms, wrong, tries, rate: tries ? wrong / tries : 0 };
+  }).filter(r => r.tries > 0)
+    .sort((a, b) => b.wrong - a.wrong || b.rate - a.rate);
+
+  const body = document.getElementById("statsBody");
+  if (!rows.length) {
+    body.innerHTML = "<p class='note'>还没有保存过做题结果。</p>";
+    return;
+  }
+  let html = "<table><thead><tr><th>类别</th><th>字母</th><th>罗马音错次</th><th>平假名错次</th><th>片假名错次</th><th>总错次</th><th>错误率</th></tr></thead><tbody>";
+  rows.forEach(r => {
+    const name = r.item.en + "　" + r.item.hira + "　" + r.item.kata;
+    const rate = Math.round(r.rate * 100) + "%";
+    html += "<tr><td>" + r.item.catLabel + "</td><td>" + name + "</td><td>" + fmtWrong(r.forms.en.wrong) + "</td><td>" + fmtWrong(r.forms.hira.wrong) + "</td><td>" + fmtWrong(r.forms.kata.wrong) + "</td><td>" + fmtWrong(r.wrong) + "</td><td>" + rate + "</td></tr>";
+  });
+  html += "</tbody></table>";
+  body.innerHTML = html;
+}
+
+document.getElementById("openStats").addEventListener("click", async () => {
+  try { await storeReady; } catch (e) {}
+  renderStats();
+  show("stats");
+});
+document.getElementById("statsBack").addEventListener("click", () => show("home"));
+document.getElementById("backHome").addEventListener("click", () => show("home"));
+document.getElementById("quizBack").addEventListener("click", () => history.back());
+</script>
+<p id="authNote" style="margin:18px auto 12px;max-width:720px;padding:0 12px;text-align:center;color:#5b6b7c;font-size:13px;line-height:1.6;">作者：cxcx76<br>本工具供大家免费使用和学习。<br>未经作者同意，请勿将本工具作为自己的作品重新发布。</p>
+</body>
+</html>
