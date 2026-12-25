@@ -1,0 +1,3 @@
+# Host the static no-registration quiz from the repository root.
+# Keep the IIS/ASP.NET package in the repository for download, but leave it out of the hosted static app.
+IIS版/
